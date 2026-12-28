@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projeto Renda Diária | Copy Trade Deriv</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-card: #111827;
+      --bg-card-hover: #1f2937;
+      --border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.12);
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background-color: var(--bg-dark); color: var(--text-main); line-height: 1.6; padding-bottom: 60px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+    header { background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(11, 15, 25, 0) 100%); border-bottom: 1px solid var(--border); padding: 40px 0 30px; margin-bottom: 32px; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; background: var(--green-bg); color: var(--green); padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .badge::before { content: ''; width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); }
+    h1 { font-size: 2rem; font-weight: 800; margin-top: 12px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-muted); font-size: 1rem; margin-top: 6px; }
+    .lang-switcher { display: flex; gap: 6px; background: var(--bg-card); padding: 6px; border-radius: 8px; border: 1px solid var(--border); }
+    .lang-btn { background: transparent; color: var(--text-muted); border: none; padding: 6px 10px; border-radius: 4px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-size: 0.85rem; }
+    .lang-btn.active { background: var(--blue); color: #fff; }
+    .section-title { font-size: 1.25rem; font-weight: 700; margin: 36px 0 16px; display: flex; align-items: center; gap: 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; transition: transform 0.2s; }
+    .card:hover { border-color: #334155; transform: translateY(-2px); }
+    .kpi-label { color: var(--text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-value { font-size: 1.75rem; font-weight: 800; margin-top: 8px; }
+    .kpi-sub { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+    .text-green { color: var(--green); } .text-blue { color: var(--blue); }
+    .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 24px; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-box { position: relative; height: 300px; width: 100%; margin-top: 16px; }
+    .sim-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 20px; }
+    .sim-btn { background: #1e293b; color: var(--text-main); border: 1px solid #334155; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .sim-btn:hover { background: #334155; }
+    .sim-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .sim-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; background: #0f172a; padding: 16px; border-radius: 10px; border: 1px solid var(--border); }
+    .table-wrapper { overflow-x: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.92rem; }
+    th { background: #1e293b; color: var(--text-muted); font-weight: 600; padding: 14px 16px; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.04em; }
+    td { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .status-green { background: var(--green-bg); color: var(--green); }
+    .status-blue { background: var(--blue-bg); color: var(--blue); }
+    .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .rule-card h3 { font-size: 1rem; margin-bottom: 8px; color: var(--blue); }
+    .rule-card p { font-size: 0.9rem; color: var(--text-muted); }
+    .cta-container { text-align: center; margin-top: 40px; }
+    .cta-btn { display: inline-flex; align-items: center; gap: 12px; background: linear-gradient(135deg, var(--green), #059669); color: #fff; padding: 16px 36px; border-radius: 30px; font-size: 1.1rem; font-weight: 700; text-decoration: none; box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.4); transition: transform 0.2s, box-shadow 0.2s; }
+    .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.6); }
+    footer { text-align: center; margin-top: 50px; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--border); padding-top: 24px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <span class="badge" data-key="badge">Conta Real Auditada • Deriv</span>
+          <h1 data-key="title">Projeto Renda Diária — Copy Trade</h1>
+          <p class="subtitle" data-key="subtitle">Relatório transparente de performance, gerenciamento de risco semanal e histórico consolidado.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 12px;">
+          <div class="lang-switcher">
+            <button type="button" class="lang-btn active" onclick="setLanguage('pt', this)">PT</button>
+            <button type="button" class="lang-btn" onclick="setLanguage('en', this)">EN</button>
+            <button type="button" class="lang-btn" onclick="setLanguage('es', this)">ES</button>
+            <button type="button" class="lang-btn" onclick="setLanguage('ru', this)">RU</button>
+          </div>
+          <div class="card" style="padding: 10px 16px; text-align: right; margin: 0;">
+            <div class="kpi-label" data-key="lastUpdateLabel">Última Atualização</div>
+            <div id="syncStatus" style="font-weight: 700; margin-top: 2px; font-size: 0.9rem;">Sincronizando...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label" data-key="kpi1Label">Lucro Total Acumulado</div>
+        <div class="kpi-value text-green" id="kpiTotalProfit">$3,076.41</div>
+        <div class="kpi-sub" data-key="kpi1Sub">Início com banca base de $1,000.00</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" data-key="kpi2Label">Rentabilidade Total</div>
+        <div class="kpi-value text-green" id="kpiTotalReturn">+307.64%</div>
+        <div class="kpi-sub" data-key="kpi2Sub">2 meses de histórico consolidado</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" data-key="kpi3Label">Taxa de Acerto Geral</div>
+        <div class="kpi-value text-blue" id="kpiWinRate">62.04%</div>
+        <div class="kpi-sub" id="kpiWinLossSub" data-key="kpi3Sub">626 Wins / 383 Losses</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" data-key="kpi4Label">Total de Operações</div>
+        <div class="kpi-value" id="kpiTotalTrades">1,009</div>
+        <div class="kpi-sub" data-key="kpi4Sub">Média semanal: 33.68% por ciclo</div>
+      </div>
+    </div>
+
+    <h2 class="section-title" data-key="simTitle">🧮 Simulador de Cópia Proporcional</h2>
+    <div class="card">
+      <p style="color: var(--text-muted); font-size: 0.95rem;" data-key="simDesc">
+        Você não precisa ter $1,000 para copiar. Escolha o percentual abaixo para ver o capital mínimo de entrada na segunda-feira (15% de risco semanal) e quanto você teria lucrado:
+      </p>
+      <div class="sim-buttons" id="simButtons">
+        <button type="button" class="sim-btn active" data-pct="0.10">10%</button>
+        <button type="button" class="sim-btn" data-pct="0.25">25%</button>
+        <button type="button" class="sim-btn" data-pct="0.50">50%</button>
+        <button type="button" class="sim-btn" data-pct="0.75">75%</button>
+        <button type="button" class="sim-btn" data-pct="1.00">100%</button>
+      </div>
+      <div class="sim-results">
+        <div>
+          <div class="kpi-label" data-key="simMinLabel">Mínimo p/ Iniciar (Segunda)</div>
+          <div class="kpi-value" id="simMin" style="font-size: 1.4rem;">$15.00</div>
+          <div class="kpi-sub" data-key="simMinSub">15% do proporcional</div>
+        </div>
+        <div>
+          <div class="kpi-label" data-key="simTodayLabel">Lucro Hoje (28/12 • 3.85%)</div>
+          <div class="kpi-value text-green" id="simToday" style="font-size: 1.4rem;">$3.85</div>
+          <div class="kpi-sub" data-key="simTodaySub">Base master: $38.50</div>
+        </div>
+        <div>
+          <div class="kpi-label" data-key="simDecLabel">Lucro Dezembro/2026</div>
+          <div class="kpi-value text-green" id="simDec" style="font-size: 1.4rem;">$168.40</div>
+          <div class="kpi-sub" data-key="simDecSub">Mês atual em andamento</div>
+        </div>
+        <div>
+          <div class="kpi-label" data-key="simTotalLabel">Lucro Acumulado Total</div>
+          <div class="kpi-value text-green" id="simTotal" style="font-size: 1.4rem;">$307.64</div>
+          <div class="kpi-sub" data-key="simTotalSub">Nov/2026 + Dez/2026</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="kpi-label" data-key="chartGrowthTitle">Crescimento Acumulado da Conta ($)</div>
+        <div class="chart-box">
+          <canvas id="growthChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" data-key="chartWinLossTitle">Proporção Wins vs Losses (Geral)</div>
+        <div class="chart-box">
+          <canvas id="winLossChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-container">
+      <a href="https://app.xz-algorithms.com/c/cpt_ujv7jjzmw6" class="cta-btn" target="_blank" rel="noopener noreferrer">
+        <span data-key="ctaText">Quero Copiar Este Projeto na Deriv</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </a>
+    </div>
+
+    <h2 class="section-title" data-key="table1Title">📊 Comparativo de Médias & Benchmark</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="th1">Periodicidade</th>
+            <th data-key="th2">Meta / Alvo</th>
+            <th data-key="th3">Rentabilidade Média</th>
+            <th data-key="th4">Resultado Médio ($)</th>
+            <th data-key="th5">Base Amostral</th>
+            <th data-key="th6">Taxa de Acerto</th>
+            <th data-key="th7">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong data-key="row1">Média Diária (Dias Operados)</strong></td>
+            <td>0,5% a 3,0% ao dia</td>
+            <td class="text-green"><strong>6.02%</strong></td>
+            <td>$67.36</td>
+            <td>25 dias</td>
+            <td>73.50% (172W / 62L)</td>
+            <td><span class="status-pill status-green" data-key="statusSuperado">Superado</span></td>
+          </tr>
+          <tr>
+            <td><strong data-key="row2">Média Semanal (Ciclos Ativos)</strong></td>
+            <td>15,00% por ciclo</td>
+            <td class="text-green"><strong>33.68%</strong></td>
+            <td>$336.81</td>
+            <td>5 ciclos</td>
+            <td>73.50% (172W / 62L)</td>
+            <td><span class="status-pill status-green" data-key="statusExcelente">Excelente</span></td>
+          </tr>
+          <tr>
+            <td><strong data-key="row3">Média Mensal (Consolidada)</strong></td>
+            <td>Meta Composta</td>
+            <td class="text-green"><strong>153.82%</strong></td>
+            <td>$1,538.21</td>
+            <td>2 meses</td>
+            <td>62.04% (626W / 383L)</td>
+            <td><span class="status-pill status-blue" data-key="statusConsistente">Consistente</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="section-title" data-key="rulesTitle">⚙️ Como Funciona o Copy Trade</h2>
+    <div class="rules-grid">
+      <div class="card rule-card">
+        <h3 data-key="rule1Title">1. Teste Gratuito por 7 Dias</h3>
+        <p data-key="rule1Desc">Funciona diretamente na corretora Deriv. Você pode copiar 100% em conta demo por 7 dias sem custo e sem taxa sobre performance.</p>
+      </div>
+      <div class="card rule-card">
+        <h3 data-key="rule2Title">2. Ciclo Semanal & Risco Diário</h3>
+        <p data-key="rule2Desc">Toda segunda-feira inicia um novo ciclo. O stop loss diário é de 15% da banca + lucro acumulado da semana. Fechou no domingo, o ciclo reseta.</p>
+      </div>
+      <div class="card rule-card">
+        <h3 data-key="rule3Title">3. Stop Loss da Conta Master</h3>
+        <p data-key="rule3Desc">A conta master trabalha com base de $1,000 dividida em 7 tentativas (ciclo de segunda a domingo), buscando de 0,5% a 3% ao dia.</p>
+      </div>
+      <div class="card rule-card">
+        <h3 data-key="rule4Title">4. Cópias Flexíveis</h3>
+        <p data-key="rule4Desc">Você escolhe copiar 10%, 25%, 50%, 75% ou 100% do lote da master, podendo iniciar com apenas $15 (15% de $100).</p>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <p data-key="footerText">Resultados passados não garantem lucros futuros. Opere sempre com gerenciamento de risco adequado ao seu capital.</p>
+    </div>
+  </footer>
+
+  <script>
+    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNiYRnYDge6oR9gsNy3P37vYXNfCu_H7_N6z83AljGDEW9rkhYBia64K5haoIJPO96RRO6G7sH3n7z/pub?output=csv';
+
+    let state = {
+      baseCapital: 1000,
+      novProfit: 1392.38,
+      decProfit: 1684.03,
+      todayProfit: 38.50,
+      totalProfit: 3076.41,
+      wins: 626,
+      losses: 383,
+      totalTrades: 1009,
+      winRate: 62.04,
+      pct: 0.10,
+      lang: 'pt'
+    };
+
+    const translations = {
+      pt: {
+        badge: "Conta Real Auditada • Deriv",
+        title: "Projeto Renda Diária — Copy Trade",
+        subtitle: "Relatório transparente de performance, gerenciamento de risco semanal e histórico consolidado.",
+        lastUpdateLabel: "Última Atualização",
+        kpi1Label: "Lucro Total Acumulado",
+        kpi1Sub: "Início com banca base de $1,000.00",
+        kpi2Label: "Rentabilidade Total",
+        kpi2Sub: "2 meses de histórico consolidado",
+        kpi3Label: "Taxa de Acerto Geral",
+        kpi4Label: "Total de Operações",
+        kpi4Sub: "Média semanal: 33.68% por ciclo",
+        simTitle: "🧮 Simulador de Cópia Proporcional",
+        simDesc: "Você não precisa ter $1,000 para copiar. Escolha o percentual abaixo para ver o capital mínimo de entrada na segunda-feira (15% de risco semanal) e quanto você teria lucrado:",
+        simMinLabel: "Mínimo p/ Iniciar (Segunda)",
+        simMinSub: "15% do proporcional",
+        simTodayLabel: "Lucro Hoje",
+        simTodaySub: "Base master",
+        simDecLabel: "Lucro Dezembro/2026",
+        simDecSub: "Mês atual em andamento",
+        simTotalLabel: "Lucro Acumulado Total",
+        simTotalSub: "Nov/2026 + Dez/2026",
+        chartGrowthTitle: "Crescimento Acumulado da Conta ($)",
+        chartWinLossTitle: "Proporção Wins vs Losses (Geral)",
+        ctaText: "Quero Copiar Este Projeto na Deriv",
+        table1Title: "📊 Comparativo de Médias & Benchmark",
+        th1: "Periodicidade", th2: "Meta / Alvo", th3: "Rentabilidade Média", th4: "Resultado Médio ($)", th5: "Base Amostral", th6: "Taxa de Acerto", th7: "Status",
+        row1: "Média Diária (Dias Operados)", row2: "Média Semanal (Ciclos Ativos)", row3: "Média Mensal (Consolidada)",
+        statusSuperado: "Superado", statusExcelente: "Excelente", statusConsistente: "Consistente",
+        rulesTitle: "⚙️ Como Funciona o Copy Trade",
+        rule1Title: "1. Teste Gratuito por 7 Dias", rule1Desc: "Funciona diretamente na corretora Deriv. Você pode copiar 100% em conta demo por 7 dias sem custo e sem taxa sobre performance.",
+        rule2Title: "2. Ciclo Semanal & Risco Diário", rule2Desc: "Toda segunda-feira inicia um novo ciclo. O stop loss diário é de 15% da banca + lucro acumulado da semana. Fechou no domingo, o ciclo reseta.",
+        rule3Title: "3. Stop Loss da Conta Master", rule3Desc: "A conta master trabalha com base de $1,000 dividida em 7 tentativas (ciclo de segunda a domingo), buscando de 0,5% a 3% ao dia.",
+        rule4Title: "4. Cópias Flexíveis", rule4Desc: "Você escolhe copiar 10%, 25%, 50%, 75% ou 100% do lote da master, podendo iniciar com apenas $15 (15% de $100).",
+        footerText: "Resultados passados não garantem lucros futuros. Opere sempre com gerenciamento de risco adequado ao seu capital."
+      },
+      en: {
+        badge: "Audited Real Account • Deriv",
+        title: "Daily Income Project — Copy Trade",
+        subtitle: "Transparent performance report, weekly risk management, and consolidated history.",
+        lastUpdateLabel: "Last Update",
+        kpi1Label: "Total Accumulated Profit",
+        kpi1Sub: "Started with base bankroll of $1,000.00",
+        kpi2Label: "Total Return",
+        kpi2Sub: "2 months of consolidated history",
+        kpi3Label: "Overall Win Rate",
+        kpi4Label: "Total Trades",
+        kpi4Sub: "Weekly average: 33.68% per cycle",
+        simTitle: "🧮 Proportional Copy Simulator",
+        simDesc: "You don't need $1,000 to copy. Choose the percentage below to see the minimum entry capital on Monday (15% weekly risk) and how much you would have profited:",
+        simMinLabel: "Min to Start (Monday)",
+        simMinSub: "15% of proportional",
+        simTodayLabel: "Profit Today",
+        simTodaySub: "Master base",
+        simDecLabel: "Profit December/2026",
+        simDecSub: "Current month in progress",
+        simTotalLabel: "Total Accumulated Profit",
+        simTotalSub: "Nov/2026 + Dec/2026",
+        chartGrowthTitle: "Cumulative Account Growth ($)",
+        chartWinLossTitle: "Wins vs Losses Ratio (Overall)",
+        ctaText: "I Want to Copy This Project on Deriv",
+        table1Title: "📊 Benchmark & Averages Comparison",
+        th1: "Periodicity", th2: "Target", th3: "Average Return", th4: "Average Result ($)", th5: "Sample Base", th6: "Win Rate", th7: "Status",
+        row1: "Daily Average (Traded Days)", row2: "Weekly Average (Active Cycles)", row3: "Monthly Average (Consolidated)",
+        statusSuperado: "Surpassed", statusExcelente: "Excellent", statusConsistente: "Consistent",
+        rulesTitle: "⚙️ How Copy Trade Works",
+        rule1Title: "1. 7-Day Free Trial", rule1Desc: "Works directly on the Deriv broker. You can copy 100% on a demo account for 7 days with zero cost and no performance fees.",
+        rule2Title: "2. Weekly Cycle & Daily Risk", rule2Desc: "Every Monday a new cycle begins. The daily stop loss is 15% of the bankroll + accumulated weekly profit. Closing on Sunday resets the cycle.",
+        rule3Title: "3. Master Account Stop Loss", rule3Desc: "The master account operates with a $1,000 base divided into 7 attempts (Monday to Sunday cycle), targeting 0.5% to 3% daily.",
+        rule4Title: "4. Flexible Copying", rule4Desc: "You choose to copy 10%, 25%, 50%, 75%, or 100% of the master lot, starting with as little as $15 (15% of $100).",
+        footerText: "Past results do not guarantee future profits. Always trade with risk management appropriate to your capital."
+      },
+      es: {
+        badge: "Cuenta Real Auditada • Deriv",
+        title: "Proyecto Renta Diaria — Copy Trade",
+        subtitle: "Informe transparente de rendimiento, gestión de riesgo semanal e historial consolidado.",
+        lastUpdateLabel: "Última Actualización",
+        kpi1Label: "Beneficio Total Acumulado",
+        kpi1Sub: "Inicio con banca base de $1,000.00",
+        kpi2Label: "Rentabilidad Total",
+        kpi2Sub: "2 meses de historial consolidado",
+        kpi3Label: "Tasa de Acierto General",
+        kpi4Label: "Total de Operaciones",
+        kpi4Sub: "Promedio semanal: 33.68% por ciclo",
+        simTitle: "🧮 Simulador de Copia Proporcional",
+        simDesc: "No necesitas $1,000 para copiar. Elige el porcentaje para ver el capital mínimo de entrada el lunes (15% de riesgo semanal) y cuánto habrías ganado:",
+        simMinLabel: "Mínimo p/ Iniciar (Lunes)",
+        simMinSub: "15% del proporcional",
+        simTodayLabel: "Ganancia Hoy",
+        simTodaySub: "Base master",
+        simDecLabel: "Ganancia Diciembre/2026",
+        simDecSub: "Mes actual en curso",
+        simTotalLabel: "Beneficio Acumulado Total",
+        simTotalSub: "Nov/2026 + Dic/2026",
+        chartGrowthTitle: "Crecimiento Acumulado de la Cuenta ($)",
+        chartWinLossTitle: "Proporción Wins vs Losses (General)",
+        ctaText: "Quiero Copiar Este Proyecto en Deriv",
+        table1Title: "📊 Comparativa de Promedios y Benchmark",
+        th1: "Periodicidad", th2: "Meta / Objetivo", th3: "Rentabilidad Media", th4: "Resultado Medio ($)", th5: "Base Muestral", th6: "Tasa de Acierto", th7: "Estado",
+        row1: "Promedio Diario (Días Operados)", row2: "Promedio Semanal (Ciclos Activos)", row3: "Promedio Mensual (Consolidado)",
+        statusSuperado: "Superado", statusExcelente: "Excelente", statusConsistente: "Consistente",
+        rulesTitle: "⚙️ Cómo Funciona el Copy Trade",
+        rule1Title: "1. Prueba Gratuita por 7 Días", rule1Desc: "Funciona directamente en Deriv. Puedes copiar 100% en cuenta demo durante 7 días sin costo ni comisiones.",
+        rule2Title: "2. Ciclo Semanal y Riesgo Diario", rule2Desc: "Cada lunes inicia un nuevo ciclo. El stop loss diario es del 15% de la banca + beneficio acumulado. El domingo se reinicia.",
+        rule3Title: "3. Stop Loss de la Cuenta Master", rule3Desc: "La cuenta master opera con una base de $1,000 dividida en 7 intentos (lunes a domingo), buscando de 0.5% a 3% diario.",
+        rule4Title: "4. Copias Flexibles", rule4Desc: "Eliges copiar el 10%, 25%, 50%, 75% o 100% del lote master, pudiendo iniciar desde solo $15 (15% de $100).",
+        footerText: "Los resultados pasados no garantizan ganancias futuras. Opera siempre con gestión de riesgo adecuada."
+      },
+      ru: {
+        badge: "Реальный счет • Deriv",
+        title: "Проект Ежедневный Доход — Копи-трейдинг",
+        subtitle: "Прозрачный отчет о доходности, еженедельный риск-менеджмент и история сделок.",
+        lastUpdateLabel: "Последнее обновление",
+        kpi1Label: "Общая накопленная прибыль",
+        kpi1Sub: "Старт с базового капитала $1,000.00",
+        kpi2Label: "Общая доходность",
+        kpi2Sub: "История за 2 месяца",
+        kpi3Label: "Общий процент побед (Win Rate)",
+        kpi4Label: "Всего сделок",
+        kpi4Sub: "В среднем за неделю: 33.68%",
+        simTitle: "🧮 Симулятор пропорционального копирования",
+        simDesc: "Вам не нужно $1,000 для старта. Выберите процент ниже, чтобы увидеть минимальный вход в понедельник (риск 15% в неделю) и вашу возможную прибыль:",
+        simMinLabel: "Мин. для старта (Пн)",
+        simMinSub: "15% от пропорции",
+        simTodayLabel: "Прибыль сегодня",
+        simTodaySub: "База мастер-счета",
+        simDecLabel: "Прибыль за декабрь 2026",
+        simDecSub: "Текущий месяц",
+        simTotalLabel: "Общая прибыль",
+        simTotalSub: "Ноя 2026 + Дек 2026",
+        chartGrowthTitle: "Накопленный рост счета ($)",
+        chartWinLossTitle: "Соотношение побед и убытков",
+        ctaText: "Копировать проект на Deriv",
+        table1Title: "📊 Сравнение средних показателей",
+        th1: "Период", th2: "Цель", th3: "Ср. доходность", th4: "Ср. результат ($)", th5: "Выборка", th6: "Win Rate", th7: "Статус",
+        row1: "Среднее за день", row2: "Среднее за неделю", row3: "Среднее за месяц",
+        statusSuperado: "Превышено", statusExcelente: "Отлично", statusConsistente: "Стабильно",
+        rulesTitle: "⚙️ Как работает копи-трейдинг",
+        rule1Title: "1. Бесплатный тест на 7 дней", rule1Desc: "Работает напрямую на платформе Deriv. Можно тестировать на демо-счете 7 дней без комиссий.",
+        rule2Title: "2. Недельный цикл и риск", rule2Desc: "Каждый понедельник начинается новый цикл. Дневной стоп-лосс 15% + накопленная прибыль за неделю.",
+        rule3Title: "3. Стоп-лосс мастер-счета", rule3Desc: "Мастер-счет работает с базой $1,000 (7 попыток с пн по вс), цель — от 0.5% до 3% в день.",
+        rule4Title: "4. Гибкое копирование", rule4Desc: "Копируйте 10%, 25%, 50%, 75% или 100% лота. Минимальный старт всего от $15.",
+        footerText: "Прошлые результаты не гарантируют будущую прибыль. Соблюдайте правила риск-менеджмента."
+      }
+    };
+
+    let chartGrowth, chartWinLoss;
+    const fmt = (val) => '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function updateSimulator() {
+      const p = state.pct;
+      document.getElementById('simMin').textContent = fmt(state.baseCapital * 0.15 * p);
+      document.getElementById('simToday').textContent = fmt(state.todayProfit * p);
+      document.getElementById('simDec').textContent = fmt(state.decProfit * p);
+      document.getElementById('simTotal').textContent = fmt(state.totalProfit * p);
+    }
+
+    function setLanguage(lang, el) {
+      state.lang = lang;
+      document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+      if (el) el.classList.add('active');
+      document.documentElement.lang = lang;
+
+      const t = translations[lang];
+      document.querySelectorAll('[data-key]').forEach(node => {
+        const key = node.getAttribute('data-key');
+        if (t[key]) {
+          if (node.children.length > 0 && node.childNodes[0].nodeType === Node.ELEMENT_NODE) {
+            node.childNodes[0].textContent = t[key];
+          } else {
+            node.textContent = t[key];
+          }
+        }
+      });
+
+      if (chartGrowth && chartWinLoss) {
+        chartGrowth.data.datasets[0].label = t.chartGrowthTitle;
+        chartGrowth.update();
+        chartWinLoss.data.labels = [`Wins (${state.wins})`, `Losses (${state.losses})`];
+        chartWinLoss.update();
+      }
+    }
+
+    function parseNum(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/[^0-9.-]/g, '');
+      const n = parseFloat(cleaned);
+      return isNaN(n) ? null : n;
+    }
+
+    async function syncFromSheet() {
+      try {
+        const res = await fetch(CSV_URL);
+        const csv = await res.text();
+        const rows = csv.split('\n').map(r => r.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim()));
+
+        // Tenta extrair dados da aba principal (linha 11 na sua planilha: LUCRO TOTAL DO MÊS, TOTAL OPERAÇÕES, TAXA DE ACERTO)
+        if (rows.length > 10) {
+          const row11 = rows[10];
+          const decVal = parseNum(row11[1]);
+          if (decVal !== null && decVal > 0) {
+            state.decProfit = decVal;
+            state.totalProfit = state.novProfit + state.decProfit;
+            document.getElementById('kpiTotalProfit').textContent = fmt(state.totalProfit);
+            document.getElementById('kpiTotalReturn').textContent = '+' + ((state.totalProfit / state.baseCapital) * 100).toFixed(2) + '%';
+            updateSimulator();
+          }
+        }
+
+        const now = new Date();
+        document.getElementById('syncStatus').textContent = `${now.toLocaleDateString()} • ${now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+      } catch (e) {
+        document.getElementById('syncStatus').textContent = '28/12/2026 (Offline)';
+      }
+    }
+
+    document.querySelectorAll('.sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sim-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.pct = parseFloat(btn.dataset.pct);
+        updateSimulator();
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const ctxGrowth = document.getElementById('growthChart').getContext('2d');
+      chartGrowth = new Chart(ctxGrowth, {
+        type: 'line',
+        data: {
+          labels: ['Início', 'Nov/26', 'Dez S1', 'Dez S2', 'Dez S3', 'Dez S4', 'Dez S5'],
+          datasets: [{
+            label: 'Patrimônio Acumulado ($)',
+            data: [1000, 2392.38, 2634.15, 3760.62, 3916.59, 4037.91, 4076.41],
+            borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.15)', borderWidth: 3, fill: true, tension: 0.35, pointBackgroundColor: '#10b981', pointRadius: 5
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#94a3b8', callback: v => '$' + v }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+      });
+
+      const ctxWinLoss = document.getElementById('winLossChart').getContext('2d');
+      chartWinLoss = new Chart(ctxWinLoss, {
+        type: 'doughnut',
+        data: {
+          labels: [`Wins (${state.wins})`, `Losses (${state.losses})`],
+          datasets: [{ data: [state.wins, state.losses], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: '#f8fafc', padding: 20 } } } }
+      });
+
+      updateSimulator();
+      syncFromSheet();
+    });
+  </script>
+</body>
+</html>
